@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Почему я в ЧС?</title>
+<style>
+  :root{
+    --bg:#08080f;
+    --card:rgba(255,255,255,.045);
+    --line:rgba(255,255,255,.09);
+    --txt:#f3f3f8;
+    --muted:#9a9ab0;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+
+  body{
+    margin:0;
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    background:var(--bg);
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ---------- фон ---------- */
+  .bg{ position:fixed; inset:0; z-index:-1; overflow:hidden; background:radial-gradient(120% 120% at 50% 0%, #12102010 0%, #08080f 70%); }
+  .blob{ position:absolute; border-radius:50%; filter:blur(90px); }
+  .blob.a{ width:520px; height:520px; background:#7c5cff; opacity:.35; top:-180px; left:-160px; animation:f1 18s ease-in-out infinite; }
+  .blob.b{ width:520px; height:520px; background:#ff4d8d; opacity:.30; bottom:-200px; right:-160px; animation:f2 22s ease-in-out infinite; }
+  .blob.c{ width:380px; height:380px; background:#14b8a6; opacity:.16; top:35%; left:55%; animation:f3 26s ease-in-out infinite; }
+
+  @keyframes f1{ 50%{ transform:translate(60px,50px) scale(1.1); } }
+  @keyframes f2{ 50%{ transform:translate(-70px,-40px) scale(1.08); } }
+  @keyframes f3{ 50%{ transform:translate(-50px,60px) scale(.9); } }
+
+  /* ---------- карточка ---------- */
+  .card{
+    width:min(560px,100%);
+    padding:28px 26px 30px;
+    border-radius:26px;
+    background:var(--card);
+    border:1px solid var(--line);
+    backdrop-filter:blur(22px);
+    -webkit-backdrop-filter:blur(22px);
+    box-shadow:0 30px 90px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
+    animation:cardIn .5s cubic-bezier(.2,.9,.3,1) both;
+  }
+  @keyframes cardIn{ from{ opacity:0; transform:translateY(14px) scale(.985); } }
+
+  /* ---------- прогресс ---------- */
+  .meta{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:10px;
+  }
+  .bar{
+    height:4px; border-radius:999px; background:rgba(255,255,255,.08);
+    overflow:hidden; margin-bottom:26px;
+  }
+  .bar > i{
+    display:block; height:100%; width:0; border-radius:999px;
+    background:linear-gradient(90deg,#7c5cff,#ff4d8d);
+    transition:width .45s cubic-bezier(.3,.8,.3,1);
+  }
+
+  /* ---------- экран ---------- */
+  #screen{ transition:opacity .16s ease, transform .16s ease; }
+  #screen.hide{ opacity:0; transform:translateY(10px); }
+
+  .q{
+    margin:0 0 20px;
+    font-size:clamp(20px,4.6vw,26px);
+    font-weight:700; line-height:1.25; letter-spacing:-.02em;
+  }
+  .q.small{
+    font-size:15px; font-weight:500; color:var(--muted);
+    margin-bottom:14px; letter-spacing:0;
+  }
+
+  /* ---------- варианты ---------- */
+  .opts{ display:flex; flex-direction:column; gap:10px; }
+
+  .opt{
+    display:flex; align-items:center; gap:14px;
+    width:100%; padding:15px 16px;
+    border-radius:15px;
+    background:rgba(255,255,255,.05);
+    border:1px solid var(--line);
+    color:inherit; font:inherit; font-size:16px;
+    text-align:left; cursor:pointer;
+    transition:background .18s, border-color .18s, transform .18s;
+  }
+  .opt:hover:not(:disabled){
+    background:rgba(255,255,255,.10);
+    border-color:rgba(255,255,255,.22);
+    transform:translateY(-1px);
+  }
+  .opt:active:not(:disabled){ transform:translateY(0) scale(.995); }
+  .opt:disabled{ cursor:default; }
+  .opt.picked{
+    background:linear-gradient(90deg, rgba(124,92,255,.35), rgba(255,77,141,.30));
+    border-color:rgba(255,255,255,.35);
+  }
+
+  .num{
+    flex:0 0 auto;
+    width:26px; height:26px; border-radius:8px;
+    display:grid; place-items:center;
+    font-size:12.5px; font-weight:600; color:#c3c3d6;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.07);
+  }
+
+  .hint{
+    margin:20px 0 0;
+    font-size:12px; color:var(--muted); opacity:.6;
+  }
+
+  /* ---------- результат ---------- */
+  .verdict{
+    margin:0 0 22px;
+    font-size:clamp(28px,7.2vw,42px);
+    font-weight:800; line-height:1.08; letter-spacing:-.03em;
+    background:linear-gradient(100deg,#ff8fb1,#c4b5fd 45%,#8ee7ff);
+    -webkit-background-clip:text; background-clip:text;
+    color:transparent;
+    animation:pop .55s cubic-bezier(.2,.9,.3,1.25) both;
+  }
+  @keyframes pop{
+    from{ opacity:0; transform:scale(.93) translateY(8px); filter:blur(6px); }
+    to{ opacity:1; transform:none; filter:blur(0); }
+  }
+
+  .answers{
+    margin:0 0 8px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12.5px; color:var(--muted); word-break:break-word;
+  }
+  .note{ margin:0 0 26px; font-size:13px; color:var(--muted); opacity:.7; }
+
+  .again{
+    width:100%; padding:14px 18px;
+    border-radius:14px; cursor:pointer;
+    font:inherit; font-size:15px; font-weight:600; color:#0b0b12;
+    background:linear-gradient(90deg,#c4b5fd,#8ee7ff);
+    border:0;
+    transition:transform .18s, filter .18s;
+  }
+  .again:hover{ transform:translateY(-1px); filter:brightness(1.06); }
+  .again:active{ transform:translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="blob a"></div>
+  <div class="blob b"></div>
+  <div class="blob c"></div>
+</div>
+
+<main class="card">
+  <div class="meta">
+    <span id="counter">Вопрос 1 из 3</span>
+    <span>универсальный тест</span>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="screen"></div>
+</main>
+
+<script>
+  /* ====== настройка ====== */
+  const NAME_GEN = "Аны"; // родительный падеж: "у Аны", "для Аны", "на канал Аны"
+
+  const STEPS = [
+    {
+      q: "Кем вы были для {name}?",
+      options: ["Мч", "Друг", "Лучший друг", "Интернет-знакомый", "Однокурсник"]
+    },
+    {
+      q: "Были ли вы подписаны на канал {name}?",
+      options: ["Да", "Нет"]
+    },
+    {
+      q: "Ставили ли вы лайки на все посты {name}?",
+      options: ["Да", "Нет"]
+    }
+  ];
+  /* ======================== */
+
+  const screenEl  = document.getElementById("screen");
+  const barEl     = document.getElementById("bar");
+  const counterEl = document.getElementById("counter");
+
+  let stepIndex = 0;
+  let answers   = [];
+
+  function show(html, after){
+    screenEl.classList.add("hide");
+    setTimeout(() => {
+      screenEl.innerHTML = html;
+      screenEl.classList.remove("hide");
+      if (after) after();
+    }, 160);
+  }
+
+  function setProgress(p){ barEl.style.width = (p * 100) + "%"; }
+
+  function renderStep(){
+    if (stepIndex >= STEPS.length) return renderResult();
+
+    const step = STEPS[stepIndex];
+    const question = step.q.replace(/\{name\}/g, NAME_GEN);
+
+    counterEl.textContent = "Вопрос " + (stepIndex + 1) + " из " + STEPS.length;
+    setProgress(stepIndex / STEPS.length);
+
+    let html = '<h1 class="q">' + question + '</h1><div class="opts">';
+    step.options.forEach((opt, i) => {
+      html += '<button class="opt" data-i="' + i + '">' +
+                '<span class="num">' + (i + 1) + '</span>' +
+                '<span class="label">' + opt + '</span>' +
+              '</button>';
+    });
+    html += '</div><p class="hint">Можно отвечать с клавиатуры — цифрами.</p>';
+
+    show(html, () => {
+      screenEl.querySelectorAll(".opt").forEach(btn => {
+        btn.addEventListener("click", () => choose(Number(btn.dataset.i), btn));
+      });
+    });
+  }
+
+  function choose(i, btn){
+    screenEl.querySelectorAll(".opt").forEach(b => b.disabled = true);
+    btn.classList.add("picked");
+    answers.push(STEPS[stepIndex].options[i]);
+    stepIndex++;
+    setTimeout(renderStep, 260);
+  }
+
+  function renderResult(){
+    counterEl.textContent = "Результат";
+    setProgress(1);
+
+    const html =
+      '<h1 class="q small">Почему я в чс у ' + NAME_GEN + '?</h1>' +
+      '<p class="verdict">Потому что идите нахуй.</p>' +
+      '<p class="answers">Ваши ответы: ' + answers.join(" · ") + '</p>' +
+      '<p class="note">Результат не зависит от ответов. Тест универсальный.</p>' +
+      '<button class="again" id="again">Пройти заново</button>';
+
+    show(html, () => {
+      document.getElementById("again").addEventListener("click", () => {
+        stepIndex = 0;
+        answers = [];
+        renderStep();
+      });
+    });
+  }
+
+  document.addEventListener("keydown", e => {
+    const n = parseInt(e.key, 10);
+    if (!n) return;
+    const btn = screenEl.querySelectorAll(".opt")[n - 1];
+    if (btn && !btn.disabled) btn.click();
+  });
+
+  renderStep();
+</script>
+</body>
+</html>
